@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Live Tickets</title><style>body{margin:0}
+:root{--bg:#f3f5f2;--card:#ffffff;--ink:#14201b;--muted:#5a6a62;--line:#d8dfda;--accent:#0f6b6b;
+--hit:#16794a;--hit-bg:#dff2e7;--miss:#a8261d;--miss-bg:#fbe3e0;--pend:#42524a;--pend-bg:#e8eeea;--warn:#8a5a00;--warn-bg:#fdf0d2;
+--head:"Space Grotesk","Segoe UI",system-ui,sans-serif;--body:"Inter","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1512;--card:#16201b;--ink:#e6eee8;--muted:#9aaba1;--line:#26342c;--accent:#4fb8b8;
+--hit:#56c98f;--hit-bg:#173a29;--miss:#ff8379;--miss-bg:#431b18;--pend:#b3c3b9;--pend-bg:#223029;--warn:#f1c35a;--warn-bg:#3d3112;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1512;--card:#16201b;--ink:#e6eee8;--muted:#9aaba1;--line:#26342c;--accent:#4fb8b8;
+--hit:#56c98f;--hit-bg:#173a29;--miss:#ff8379;--miss-bg:#431b18;--pend:#b3c3b9;--pend-bg:#223029;--warn:#f1c35a;--warn-bg:#3d3112;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);padding-block:12px 28px;
+padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}
+h1{font-size:1.5rem}h2{font-size:1.1rem}h3{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.sub{color:var(--muted);margin:4px 0 0;font-size:.85rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.dim{opacity:.62}
+.body{display:flex;flex-direction:column;gap:12px}
+details.card{display:block}
+details.card[open] .body{margin-top:12px}
+summary.top{cursor:pointer;list-style:none;align-items:center}
+summary.top::-webkit-details-marker{display:none}
+summary.top::after{content:"Show legs";color:var(--muted);font-size:.78rem;margin-left:auto}
+details[open] summary.top::after{content:"Hide legs"}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.chip{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.c-hit{color:var(--hit);background:var(--hit-bg)}.c-miss{color:var(--miss);background:var(--miss-bg)}
+.c-pend{color:var(--pend);background:var(--pend-bg)}.c-void{color:var(--warn);background:var(--warn-bg)}
+.nums{font-variant-numeric:tabular-nums}
+.game{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.game:first-of-type{border-top:0;padding-top:0}
+.gl{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.who{font-weight:600;min-width:0}.what{color:var(--muted);font-size:.82rem;grid-column:1}
+.bar{grid-column:1 / -1;height:6px;border-radius:3px;background:var(--pend-bg);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.bar.b-hit>i{background:var(--hit)}.bar.b-miss>i{background:var(--miss)}
+.prog{font-variant-numeric:tabular-nums;font-size:.9rem;text-align:right;grid-column:2;grid-row:1}
+.leg .chip{grid-column:2;grid-row:2;justify-self:end}
+ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+li{font-size:.88rem;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+li time{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+footer{color:var(--muted);font-size:.78rem;line-height:1.5}
+</style></head>
+<body><main>
+<header><h1>Live Tickets</h1><p class="sub nums" id="checked">Loading scores…</p></header>
+<section class="card"><h3>Latest movement</h3><div id="feed"></div></section>
+<div id="tickets" style="display:contents"></div>
+<footer>Scores come from ESPN's live box scores and can differ slightly from the sportsbook's own feed; the
+sportsbook settles the bets. This page updates itself every 30 seconds while it is open. Latest movement lists
+changes seen on this device.</footer>
+</main>
+<script>
+const DAY="20261214", TICKETS=[{"name": "Lynchy's ticket", "odds": 17.39, "stake": 48.0, "legs": [{"subject": "Jeremiah Fears", "team": "NO", "market": "Assists + Rebounds", "line": 8.5, "direction": "over", "team_leg": false, "key": "0-0"}, {"subject": "Matisse Thybulle", "team": "LAL", "market": "Points", "line": 6.5, "direction": "over", "team_leg": false, "key": "0-1"}, {"subject": "Jalen Green", "team": "NO", "market": "Points", "line": 11.5, "direction": "over", "team_leg": false, "key": "0-2"}, {"subject": "Matisse Thybulle", "team": "LAL", "market": "Rebounds", "line": 2.5, "direction": "over", "team_leg": false, "key": "0-3"}, {"subject": "Derik Queen", "team": "NO", "market": "Points", "line": 9.5, "direction": "over", "team_leg": false, "key": "0-4"}]}, {"name": "15x ticket", "odds": 15.96, "stake": 9.97, "legs": [{"subject": "Ace Bailey", "team": "UTAH", "market": "Rebounds", "line": 4.5, "direction": "over", "team_leg": false, "key": "1-0"}, {"subject": "Ayo Dosunmu", "team": "MIN", "market": "Three Made", "line": 1.5, "direction": "over", "team_leg": false, "key": "1-1"}, {"subject": "Minnesota Timberwolves", "team": "MIN", "market": "Winner", "line": 0.0, "direction": "yes", "team_leg": true, "key": "1-2"}, {"subject": "Nickeil Alexander-Walker", "team": "ATL", "market": "Three Made", "line": 2.5, "direction": "over", "team_leg": false, "key": "1-3"}, {"subject": "Collin Gillespie", "team": "PHX", "market": "Three Made", "line": 1.5, "direction": "over", "team_leg": false, "key": "1-4"}, {"subject": "Dillon Brooks", "team": "PHX", "market": "Three Made", "line": 1.5, "direction": "over", "team_leg": false, "key": "1-5"}]}, {"name": "28x ticket", "odds": 28.0, "stake": 4.99, "legs": [{"subject": "Austin Reaves", "team": "LAL", "market": "Points + Assists", "line": 36.5, "direction": "under", "team_leg": false, "key": "2-0"}, {"subject": "Collin Sexton", "team": "LAL", "market": "Three Made", "line": 1.5, "direction": "under", "team_leg": false, "key": "2-1"}, {"subject": "Quentin Grimes", "team": "LAL", "market": "Assists + Rebounds", "line": 8.5, "direction": "under", "team_leg": false, "key": "2-2"}, {"subject": "Michael Porter Jr.", "team": "NO", "market": "Three Made", "line": 2.5, "direction": "over", "team_leg": false, "key": "2-3"}, {"subject": "Los Angeles Lakers", "team": "LAL", "market": "Handicap", "line": -7.5, "direction": "win", "team_leg": true, "key": "2-4"}]}];
+const API="https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const key=n=>n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[.'’-]/g,"").replace(/\s+(jr|sr|ii|iii|iv)$/,"").trim();
+const clock=()=>new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:"America/New_York"})+" ET";
+const sign=n=>(n>0?"+":"")+n;
+const store={get(){try{return JSON.parse(localStorage.getItem("lt-"+DAY))||{}}catch(e){return {}}},
+  set(v){try{localStorage.setItem("lt-"+DAY,JSON.stringify(v))}catch(e){}}};
+const state=store.get(); state.last=state.last||{}; state.feed=state.feed||[];
+
+async function json(url){const r=await fetch(url,{cache:"no-store"}); if(!r.ok) throw new Error(r.status); return r.json()}
+
+function statsOf(sum){
+  const rows={};
+  for(const t of sum.boxscore?.players||[]) for(const st of t.statistics||[]){
+    const labels=st.labels||st.names||[];
+    for(const a of st.athletes||[]){
+      const m={}; labels.forEach((l,i)=>m[l]=(a.stats||[])[i]);
+      const n=v=>parseInt(v,10)||0;
+      rows[t.team.abbreviation+"|"+key(a.athlete.displayName)]={played:!a.didNotPlay&&(a.stats||[]).length>0,
+        p:n(m.PTS), r:n(m.REB), a:n(m.AST), t:n(m["3PT"])};
+    }
+  }
+  return rows;
+}
+
+function statFor(row,market){
+  const {p,r,a,t}=row;
+  return {"Points":p,"Rebounds":r,"Assists":a,"Three Made":t,"Points + Rebounds":p+r,"Points + Assists":p+a,
+          "Assists + Rebounds":a+r,"Points + Assists + Rebounds":p+a+r}[market];
+}
+
+function judge(leg,game,rows){
+  if(!game) return {s:0,st:"pending"};
+  const post=game.state==="post";
+  if(leg.team_leg){
+    const teams=game.teams, me=+(teams[leg.team]?.score||0);
+    const opp=Math.max(...Object.entries(teams).filter(([a])=>a!==leg.team).map(([,c])=>+(c.score||0)));
+    const s=game.state==="pre"?0:me-opp;
+    const need=leg.market==="Winner"?1:Math.floor(-leg.line)+1;
+    return {s,need,st:!post?"pending":s>=need?"hit":"miss"};
+  }
+  const row=rows[leg.team+"|"+key(leg.subject)];
+  const played=!!row&&row.played, s=played?statFor(row,leg.market):0;
+  if(leg.direction==="over") return {s,st:s>leg.line?"hit":!post?"pending":played?"miss":"void"};
+  return {s,st:s>leg.line?"miss":!post?"pending":played?"hit":"void"};
+}
+
+function gameLine(g){
+  if(!g) return "Game not found";
+  const side=h=>Object.entries(g.teams).find(([,c])=>c.homeAway===h);
+  const [a,ac]=side("away"), [h,hc]=side("home");
+  if(g.state==="pre") return a+" @ "+h+" · "+g.detail;
+  return a+" "+ac.score+" – "+h+" "+hc.score+" · "+(g.state==="post"?"Final":g.detail);
+}
+
+function legHtml(leg,v){
+  const bar=v.st==="hit"?" b-hit":v.st==="miss"?" b-miss":"";
+  let prog,label,cls,pct,what;
+  if(leg.team_leg){
+    const need=v.need??(leg.market==="Winner"?1:Math.floor(-leg.line)+1);
+    [label,cls]={hit:["Hit","hit"],miss:["Missed","miss"],pending:[v.s>=need?"Covering":"Alive","pend"]}[v.st];
+    prog=sign(v.s)+" (needs "+sign(need)+")";
+    pct=v.st==="hit"||v.s>=need?100:need>-20?Math.max(0,Math.min(100,Math.round(100*(v.s+20)/(need+20)))):100;
+    what=leg.market==="Winner"?"Winner":"Handicap "+sign(leg.line);
+  }else{
+    const need=Math.floor(leg.line)+1, over=leg.direction==="over";
+    [label,cls]={hit:["Hit","hit"],miss:[over?"Missed":"Bust","miss"],void:["DNP","void"],pending:["Alive","pend"]}[v.st];
+    prog=over?v.s+" / "+need:v.s+" (max "+(need-1)+")";
+    pct=v.st==="hit"?100:Math.min(100,Math.round(100*v.s/need));
+    what=leg.market+" "+leg.direction+" "+leg.line;
+  }
+  return `<div class="leg"><span class="who">${esc(leg.subject)}</span><span class="prog nums">${esc(prog)}</span>`+
+    `<span class="what">${esc(what)}</span><span class="chip c-${cls}">${label}</span>`+
+    `<div class="bar${bar}"><i style="width:${pct}%"></i></div></div>`;
+}
+
+function moveText(leg,v){
+  const name=leg.subject+" "+(leg.team_leg?(leg.market==="Winner"?"winner":sign(leg.line)):leg.market.toLowerCase());
+  const end={hit:" hit",miss:" lost",void:" void"}[v.st]||"";
+  return name+(leg.team_leg?"":": "+v.s)+end;
+}
+
+async function tick(){
+  try{
+    const board=await json(API+"/scoreboard?dates="+DAY);
+    const games=(board.events||[]).map(e=>({id:e.id,state:e.status.type.state,detail:e.status.type.shortDetail,
+      teams:Object.fromEntries(e.competitions[0].competitors.map(c=>[c.team.abbreviation,c]))}));
+    const gameFor=team=>games.find(g=>team in g.teams);
+    const need=new Set(TICKETS.flatMap(t=>t.legs).map(l=>gameFor(l.team)).filter(g=>g&&g.state!=="pre").map(g=>g.id));
+    const rows={};
+    for(const list of await Promise.all([...need].map(id=>json(API+"/summary?event="+id).then(statsOf)))) Object.assign(rows,list);
+
+    const moved=[]; let out="";
+    for(const t of TICKETS){
+      const vals=t.legs.map(l=>({l,g:gameFor(l.team),v:judge(l,gameFor(l.team),rows)}));
+      for(const {l,v} of vals){
+        const prev=state.last[l.key];
+        // a team margin changes every basket and a hit leg stays hit, so neither is news
+        const news=prev&&(l.team_leg?prev.st!==v.st:prev.st!==v.st||(v.st!=="hit"&&prev.s!==v.s));
+        if(news) moved.push(moveText(l,v));
+        state.last[l.key]={s:v.s,st:v.st};
+      }
+      const sts=vals.map(x=>x.v.st);
+      const status=sts.includes("miss")?"lost":sts.every(s=>s==="hit"||s==="void")?"won":"alive";
+      const [word,cls]={lost:["Lost","miss"],won:["Won","hit"],alive:["Alive","pend"]}[status];
+      const left=sts.filter(s=>s==="pending").length;
+      let body="";
+      for(const id of [...new Set(vals.map(x=>x.g?.id))]){
+        const mine=vals.filter(x=>x.g?.id===id);
+        body+=`<div class="game"><span class="gl">${esc(gameLine(mine[0].g))}</span>${mine.map(x=>legHtml(x.l,x.v)).join("")}</div>`;
+      }
+      out+=`<section class="card${status==="lost"?" dim":""}"><div class="top"><h2>${esc(t.name)}</h2>`+
+        `<span class="chip c-${cls}">${word}</span></div><div class="body"><p class="sub nums" style="margin:0">`+
+        `${esc(t.odds)}x quoted · $${esc(t.stake)} staked · ${left} of ${t.legs.length} legs still to land</p>${body}</div></section>`;
+    }
+    document.getElementById("tickets").innerHTML=out;
+    const now=clock();
+    if(moved.length) state.feed=[{t:now,m:moved.join("; ")},...state.feed].slice(0,3);
+    document.getElementById("feed").innerHTML=state.feed.length
+      ?"<ol>"+state.feed.map(f=>`<li><time>${esc(f.t)}</time><span>${esc(f.m)}</span></li>`).join("")+"</ol>"
+      :'<p class="sub">Nothing has moved since you opened this page.</p>';
+    document.getElementById("checked").textContent="Checked "+now+" · ESPN box scores";
+    store.set(state);
+  }catch(e){
+    document.getElementById("checked").textContent="Couldn't reach ESPN at "+clock()+" · retrying";
+    console.error(e);
+  }
+}
+let busy=false;
+const run=async()=>{if(busy)return; busy=true; await tick(); busy=false};
+run(); setInterval(run,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)run()});
+</script></body></html>

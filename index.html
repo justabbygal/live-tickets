@@ -62,7 +62,7 @@ const clock=()=>new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-
 const sign=n=>(n>0?"+":"")+n;
 const store={get(){try{return JSON.parse(localStorage.getItem("lt-"+DAY))||{}}catch(e){return {}}},
   set(v){try{localStorage.setItem("lt-"+DAY,JSON.stringify(v))}catch(e){}}};
-const state=store.get(); state.last=state.last||{}; state.feed=state.feed||[];
+const state=store.get(); state.last=state.last||{}; state.feed=state.feed||[]; state.lost=state.lost||{};
 
 async function json(url){const r=await fetch(url,{cache:"no-store"}); if(!r.ok) throw new Error(r.status); return r.json()}
 
@@ -150,15 +150,18 @@ async function tick(){
     const moved=[]; let out="";
     for(const t of TICKETS){
       const vals=t.legs.map(l=>({l,g:gameFor(l.team),v:judge(l,gameFor(l.team),rows)}));
+      const sts=vals.map(x=>x.v.st);
+      const status=sts.includes("miss")?"lost":sts.every(s=>s==="hit"||s==="void")?"won":"alive";
+      // a ticket that was already lost on an earlier check no longer reports to Latest movement (its lines still update)
+      const quiet=status==="lost"&&state.lost[t.name];
+      if(status==="lost") state.lost[t.name]=true;
       for(const {l,v} of vals){
         const prev=state.last[l.key];
         // a team margin changes every basket and a hit leg stays hit, so neither is news
         const news=prev&&(l.team_leg?prev.st!==v.st:prev.st!==v.st||(v.st!=="hit"&&prev.s!==v.s));
-        if(news) moved.push(moveText(l,v));
+        if(news&&!quiet) moved.push(moveText(l,v));
         state.last[l.key]={s:v.s,st:v.st};
       }
-      const sts=vals.map(x=>x.v.st);
-      const status=sts.includes("miss")?"lost":sts.every(s=>s==="hit"||s==="void")?"won":"alive";
       const [word,cls]={lost:["Lost","miss"],won:["Won","hit"],alive:["Alive","pend"]}[status];
       const left=sts.filter(s=>s==="pending").length;
       let body="";

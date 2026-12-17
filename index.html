@@ -147,7 +147,7 @@ async function tick(){
     const rows={};
     for(const list of await Promise.all([...need].map(id=>json(API+"/summary?event="+id).then(statsOf)))) Object.assign(rows,list);
 
-    const moved=[]; let out="";
+    const moved=[]; const liveOut=[], lostOut=[];
     for(const t of TICKETS){
       const vals=t.legs.map(l=>({l,g:gameFor(l.team),v:judge(l,gameFor(l.team),rows)}));
       const sts=vals.map(x=>x.v.st);
@@ -173,10 +173,14 @@ async function tick(){
       const inner=`<div class="body"><p class="sub nums" style="margin:0">`+
         `${t.odds?esc(t.odds)+"x quoted":"odds not shown"} · ${t.stake?"$"+esc(t.stake)+" staked · ":""}${left} of ${t.legs.length} legs still to land</p>${body}</div>`;
       const dim=status==="lost"?" dim":"";
-      out+=t.collapsed?`<details class="card${dim}"><summary class="top">${head}</summary>${inner}</details>`
+      // a lost ticket drops to the bottom of the page, collapsed
+      const html=(t.collapsed||status==="lost")?`<details class="card${dim}" data-n="${esc(t.name)}"><summary class="top">${head}</summary>${inner}</details>`
         :`<section class="card${dim}"><div class="top">${head}</div>${inner}</section>`;
+      (status==="lost"?lostOut:liveOut).push(html);
     }
-    document.getElementById("tickets").innerHTML=out;
+    const opened=new Set([...document.querySelectorAll("#tickets details[open]")].map(d=>d.dataset.n));
+    document.getElementById("tickets").innerHTML=liveOut.concat(lostOut).join("");
+    document.querySelectorAll("#tickets details").forEach(d=>{if(opened.has(d.dataset.n)) d.open=true});
     const now=clock();
     if(moved.length) state.feed=[{t:now,m:[...new Set(moved)].join("; ")},...state.feed].slice(0,3);
     document.getElementById("feed").innerHTML=state.feed.length

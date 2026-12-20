@@ -73,8 +73,11 @@ function statsOf(sum,sport){
       const labels=st.labels||[];
       for(const a of st.athletes||[]){
         const m={}; labels.forEach((l,i)=>m[l]=(a.stats||[])[i]);
-        const r=rows["NFL|"+t.team.abbreviation+"|"+key(a.athlete.displayName)]??={played:true,comp:0,td:0};
-        if(st.name==="passing"&&m["C/ATT"]!=null) r.comp=parseInt(String(m["C/ATT"]).split("/")[0],10)||0;
+        const r=rows["NFL|"+t.team.abbreviation+"|"+key(a.athlete.displayName)]??={played:true,comp:0,td:0,patt:0,pyd:0,ratt:0,ryd:0};
+        if(st.name==="passing"&&m["C/ATT"]!=null){r.comp=parseInt(String(m["C/ATT"]).split("/")[0],10)||0; r.patt=parseInt(String(m["C/ATT"]).split("/")[1],10)||0}
+        if(st.name==="passing"&&m.YDS!=null) r.pyd=parseInt(m.YDS,10)||0;
+        if(st.name==="rushing"&&m.CAR!=null) r.ratt=parseInt(m.CAR,10)||0;
+        if(st.name==="rushing"&&m.YDS!=null) r.ryd=parseInt(m.YDS,10)||0;
         if((st.name==="rushing"||st.name==="receiving")&&m.TD!=null) r.td+=parseInt(m.TD,10)||0;
       }
     }
@@ -94,7 +97,7 @@ function statsOf(sum,sport){
 
 function statFor(row,market){
   const {p,r,a,t}=row;
-  return {"Passing Completions":row.comp,"Anytime Touchdown":row.td,"Points":p,"Rebounds":r,"Assists":a,"Three Made":t,"Points + Rebounds":p+r,"Points + Assists":p+a,
+  return {"Passing Completions":row.comp,"Passing Attempts":row.patt,"Passing Yards":row.pyd,"Rushing Attempts":row.ratt,"Rushing Yards":row.ryd,"Anytime Touchdown":row.td,"Points":p,"Rebounds":r,"Assists":a,"Three Made":t,"Points + Rebounds":p+r,"Points + Assists":p+a,
           "Assists + Rebounds":a+r,"Points + Assists + Rebounds":p+a+r,"Steals":row.st,"Blocks":row.bk,"Steals + Blocks":row.st+row.bk,"Personal Fouls":row.pf,"Turnovers":row.to}[market];
 }
 
@@ -110,7 +113,7 @@ function judge(leg,game,rows){
     return {s,need,st:!post?"pending":s>=need?"hit":"miss"};
   }
   let row=rows[(leg.sport||"NBA")+"|"+leg.team+"|"+key(leg.subject)];
-  if(!row&&leg.sport==="NFL") row={played:true,comp:0,td:0};   // no line in the box score yet = no stat yet
+  if(!row&&leg.sport==="NFL") row={played:true,comp:0,td:0,patt:0,pyd:0,ratt:0,ryd:0};   // no line in the box score yet = no stat yet
   if(/^First Quarter/.test(leg.market)) return {s:0,st:"pending"};   // quarter splits are not in the box score
   const played=!!row&&row.played, s=played?(statFor(row,leg.market)||0):0;
   if(leg.direction==="over") return {s,st:s>leg.line?"hit":!post?"pending":played?"miss":"void"};
@@ -158,7 +161,7 @@ async function tick(){
     const games=[];
     for(const sp of sports){
       const board=await json(APIS[sp]+"/scoreboard?dates="+DAY);
-      for(const e of board.events||[]) games.push({id:e.id,sport:sp,state:e.status.type.state,detail:e.status.type.shortDetail,
+      for(const e of board.events||[]) games.push({id:e.id,date:e.date,sport:sp,state:e.status.type.state,detail:e.status.type.shortDetail,
         teams:Object.fromEntries(e.competitions[0].competitors.map(c=>[c.team.abbreviation,c]))});
     }
     const gameFor=l=>games.find(g=>g.sport===(l.sport||"NBA")&&l.team in g.teams);
@@ -184,7 +187,8 @@ async function tick(){
       const [word,cls]={lost:["Lost","miss"],won:["Won","hit"],alive:["Alive","pend"]}[status];
       const left=sts.filter(s=>s==="pending").length;
       let body="";
-      for(const id of [...new Set(vals.map(x=>x.g?.id))]){
+      const gids=[...new Set(vals.map(x=>x.g?.id))].sort((a,b)=>{const da=vals.find(x=>x.g?.id===a)?.g?.date||"9",db=vals.find(x=>x.g?.id===b)?.g?.date||"9";return da<db?-1:da>db?1:0});
+      for(const id of gids){
         const mine=vals.filter(x=>x.g?.id===id);
         body+=`<div class="game"><span class="gl">${esc(gameLine(mine[0].g))}</span>${mine.map(x=>legHtml(x.l,x.v)).join("")}</div>`;
       }

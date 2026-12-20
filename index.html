@@ -86,7 +86,7 @@ function statsOf(sum,sport){
       const m={}; labels.forEach((l,i)=>m[l]=(a.stats||[])[i]);
       const n=v=>parseInt(v,10)||0;
       rows["NBA|"+t.team.abbreviation+"|"+key(a.athlete.displayName)]={played:!a.didNotPlay&&(a.stats||[]).length>0,
-        p:n(m.PTS), r:n(m.REB), a:n(m.AST), t:n(m["3PT"])};
+        p:n(m.PTS), r:n(m.REB), a:n(m.AST), t:n(m["3PT"]), st:n(m.STL), bk:n(m.BLK), pf:n(m.PF), to:n(m.TO)};
     }
   }
   return rows;
@@ -95,7 +95,7 @@ function statsOf(sum,sport){
 function statFor(row,market){
   const {p,r,a,t}=row;
   return {"Passing Completions":row.comp,"Anytime Touchdown":row.td,"Points":p,"Rebounds":r,"Assists":a,"Three Made":t,"Points + Rebounds":p+r,"Points + Assists":p+a,
-          "Assists + Rebounds":a+r,"Points + Assists + Rebounds":p+a+r}[market];
+          "Assists + Rebounds":a+r,"Points + Assists + Rebounds":p+a+r,"Steals":row.st,"Blocks":row.bk,"Steals + Blocks":row.st+row.bk,"Personal Fouls":row.pf,"Turnovers":row.to}[market];
 }
 
 function judge(leg,game,rows){
@@ -110,7 +110,8 @@ function judge(leg,game,rows){
   }
   let row=rows[(leg.sport||"NBA")+"|"+leg.team+"|"+key(leg.subject)];
   if(!row&&leg.sport==="NFL") row={played:true,comp:0,td:0};   // no line in the box score yet = no stat yet
-  const played=!!row&&row.played, s=played?statFor(row,leg.market):0;
+  if(/^First Quarter/.test(leg.market)) return {s:0,st:"pending"};   // quarter splits are not in the box score
+  const played=!!row&&row.played, s=played?(statFor(row,leg.market)||0):0;
   if(leg.direction==="over") return {s,st:s>leg.line?"hit":!post?"pending":played?"miss":"void"};
   return {s,st:s>leg.line?"miss":!post?"pending":played?"hit":"void"};
 }
